@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FZ Heart Diseases</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<main class="container">
+  <header class="hero">
+    <h1>FZ Heart Diseases</h1>
+    <p>Enter a patient's details to estimate the probability of heart disease.
+      This is a machine-learning educational tool, <strong>not a medical diagnosis</strong>.</p>
+  </header>
+
+  <div class="sample-row">
+    <button type="button" class="ghost" id="sampleHigh">Load sample: higher-risk profile</button>
+    <button type="button" class="ghost" id="sampleLow">Load sample: lower-risk profile</button>
+  </div>
+
+  <form id="patientForm" novalidate></form>
+
+  <section class="card result" id="resultCard" hidden aria-live="polite">
+    <h2 id="resultTitle"></h2>
+    <p id="resultText"></p>
+    <div class="bar" role="img" id="resultBarLabel"><div class="fill" id="resultFill" style="width:0%"></div></div>
+    <p class="muted" id="resultNote"></p>
+  </section>
+</main>
+
+<script>
+  /*MODEL_START*/
+  const MODEL = {"model_name": "Logistic Regression", "threshold": 0.5, "numeric_features": ["age", "bmi", "diet_quality", "sleep_hours", "stress_level", "diabetes", "hypertension", "family_history", "previous_heart_event", "resting_bp", "cholesterol", "fasting_blood_sugar", "max_heart_rate", "exercise_angina", "st_depression", "avg_resting_hr", "hrv_score"], "numeric_mean": [53.50004285714286, 28.056411428571426, 5.824114285714286, 6.907045714285714, 5.726928571428571, 0.11032857142857143, 0.47031428571428574, 0.3002714285714286, 0.030471428571428573, 142.07664285714284, 217.82701428571428, 0.1423, 174.28385714285713, 0.25762857142857143, 1.391132857142857, 69.99899428571428, 52.816967142857145], "numeric_scale": [12.408308276468535, 5.460952327401797, 2.010708812781184, 1.0899721166401741, 2.189681123695728, 0.313298863316007, 0.4991179804087877, 0.45837593496507, 0.17188054169173686, 25.096399232636493, 48.16015073481183, 0.3493575675436271, 14.780392300308556, 0.4373283556005086, 1.048696920430497, 12.537630859136321, 19.378606384406943], "categorical_features": ["sex", "region", "income_level", "smoking_status", "alcohol_intake", "physical_activity", "resting_ecg", "st_slope"], "categories": {"sex": ["Female", "Male"], "region": ["Midwest", "Northeast", "Southeast", "Southwest", "West"], "income_level": ["High", "Low", "Middle"], "smoking_status": ["Current", "Former", "Never"], "alcohol_intake": ["Heavy", "Moderate", "Non-drinker"], "physical_activity": ["Active", "Light", "Sedentary", "Very Active"], "resting_ecg": ["Left Ventricular Hypertrophy", "Normal", "ST-T Abnormality"], "st_slope": ["Downsloping", "Flat", "Upsloping"]}, "coefficients": [0.7305222406318697, 0.21899921463971872, -0.09003233351807283, -0.19835580829581628, 0.3284023380270838, 0.2087195429168755, 0.3047124942178474, 0.2354446179805292, 0.16922036470469015, 0.18674043511624336, 0.15359768377593053, -0.026315408959170596, -0.20445362968737918, 0.2540263684061433, 0.3226306191613953, 0.0508222914763902, -0.1627117779724878, -0.24306639811154546, 0.3148029172088787, 0.02082680319806474, 0.0061086259128443334, 0.013763148054374258, 0.007900636481003438, 0.023137305451078907, 0.03654755324601566, -0.007048475918957679, 0.04223744177031041, 0.3447181107734641, 0.0005448237025425726, -0.2735264153786457, 0.18110302941182735, 0.011822816382252481, -0.12118932669670734, -0.04466755879306829, 0.06473306019832079, 0.19470094362670146, -0.14302992593459474, 0.35808423325823124, -0.30702285866532125, 0.020675144504439098, 0.4017025138274478, 0.03836633475302602, -0.36833232948310035], "intercept": 0.07183326795256582, "ranges": {"age": [29.0, 80.0], "bmi": [15.0, 54.6], "diet_quality": [1.0, 10.0], "sleep_hours": [4.0, 10.0], "stress_level": [1.0, 10.0], "diabetes": [0.0, 1.0], "hypertension": [0.0, 1.0], "family_history": [0.0, 1.0], "previous_heart_event": [0.0, 1.0], "resting_bp": [80.0, 200.0], "cholesterol": [100.0, 400.0], "fasting_blood_sugar": [0.0, 1.0], "max_heart_rate": [107.0, 202.0], "exercise_angina": [0.0, 1.0], "st_depression": [0.0, 6.2], "avg_resting_hr": [40.0, 110.0], "hrv_score": [5.0, 100.0]}, "allowed": {"sex": ["Female", "Male"], "region": ["Midwest", "Northeast", "Southeast", "Southwest", "West"], "income_level": ["High", "Low", "Middle"], "smoking_status": ["Current", "Former", "Never"], "alcohol_intake": ["Heavy", "Moderate", "Non-drinker"], "physical_activity": ["Active", "Light", "Sedentary", "Very Active"], "resting_ecg": ["Left Ventricular Hypertrophy", "Normal", "ST-T Abnormality"], "st_slope": ["Downsloping", "Flat", "Upsloping"]}};
+  /*MODEL_END*/
+
+  const LABELS = {
+    age: "Age (years)", sex: "Sex", bmi: "BMI", region: "Region", income_level: "Income level",
+    smoking_status: "Smoking status", alcohol_intake: "Alcohol intake",
+    physical_activity: "Physical activity", diet_quality: "Diet quality (1-10)",
+    sleep_hours: "Sleep (hours/night)", stress_level: "Stress level (1-10)",
+    diabetes: "Diabetes", hypertension: "Hypertension", family_history: "Family history of heart disease",
+    previous_heart_event: "Previous heart event", resting_bp: "Resting blood pressure",
+    cholesterol: "Cholesterol", fasting_blood_sugar: "Fasting blood sugar > 120 mg/dl",
+    max_heart_rate: "Max heart rate", resting_ecg: "Resting ECG",
+    exercise_angina: "Exercise-induced angina", st_depression: "ST depression",
+    st_slope: "ST slope", avg_resting_hr: "Average resting heart rate", hrv_score: "HRV score"
+  };
+  const BINARY = ["diabetes", "hypertension", "family_history", "previous_heart_event",
+                  "fasting_blood_sugar", "exercise_angina"];
+  const GROUPS = [
+    { title: "Demographics", fields: ["age", "sex", "region", "income_level"] },
+    { title: "Lifestyle", fields: ["bmi", "smoking_status", "alcohol_intake", "physical_activity",
+      "diet_quality", "sleep_hours", "stress_level"] },
+    { title: "Medical history", fields: ["diabetes", "hypertension", "family_history", "previous_heart_event"] },
+    { title: "Clinical measurements", fields: ["resting_bp", "cholesterol", "fasting_blood_sugar",
+      "max_heart_rate", "resting_ecg", "exercise_angina", "st_depression", "st_slope",
+      "avg_resting_hr", "hrv_score"] }
+  ];
+  const SAMPLE_HIGH = {
+    age: 58, sex: "Male", bmi: 29.5, region: "Midwest", income_level: "Middle",
+    smoking_status: "Current", alcohol_intake: "Moderate", physical_activity: "Sedentary",
+    diet_quality: 4, sleep_hours: 5.5, stress_level: 8, diabetes: 1, hypertension: 1,
+    family_history: 1, previous_heart_event: 0, resting_bp: 150, cholesterol: 260,
+    fasting_blood_sugar: 1, max_heart_rate: 130, resting_ecg: "ST-T Abnormality",
+    exercise_angina: 1, st_depression: 2.0, st_slope: "Flat", avg_resting_hr: 85, hrv_score: 20
+  };
+  const SAMPLE_LOW = {
+    age: 29, sex: "Female", bmi: 22.0, region: "West", income_level: "High",
+    smoking_status: "Never", alcohol_intake: "Non-drinker", physical_activity: "Very Active",
+    diet_quality: 9, sleep_hours: 7.5, stress_level: 3, diabetes: 0, hypertension: 0,
+    family_history: 0, previous_heart_event: 0, resting_bp: 115, cholesterol: 180,
+    fasting_blood_sugar: 0, max_heart_rate: 175, resting_ecg: "Normal",
+    exercise_angina: 0, st_depression: 0.2, st_slope: "Upsloping", avg_resting_hr: 62, hrv_score: 55
+  };
+
+  const form = document.getElementById("patientForm");
+  let patient = { ...SAMPLE_HIGH };
+  const inputs = {};
+
+  function predictProbability(p) {
+    let z = MODEL.intercept, k = 0;
+    MODEL.numeric_features.forEach((name, i) => {
+      const x = (Number(p[name]) - MODEL.numeric_mean[i]) / MODEL.numeric_scale[i];
+      z += MODEL.coefficients[k++] * x;
+    });
+    MODEL.categorical_features.forEach((name) => {
+      MODEL.categories[name].forEach((cat) => {
+        z += MODEL.coefficients[k++] * (p[name] === cat ? 1 : 0);
+      });
+    });
+    return 1 / (1 + Math.exp(-z));
+  }
+
+  function buildField(field) {
+    const label = document.createElement("label");
+    label.className = "field";
+    const span = document.createElement("span");
+    span.textContent = LABELS[field];
+    label.appendChild(span);
+
+    let el;
+    if (MODEL.categorical_features.includes(field)) {
+      el = document.createElement("select");
+      MODEL.allowed[field].forEach((opt) => el.add(new Option(opt, opt)));
+    } else if (BINARY.includes(field)) {
+      el = document.createElement("select");
+      el.add(new Option("No (0)", "0"));
+      el.add(new Option("Yes (1)", "1"));
+    } else {
+      el = document.createElement("input");
+      el.type = "number";
+      el.step = "any";
+      el.min = MODEL.ranges[field][0];
+      el.max = MODEL.ranges[field][1];
+    }
+    el.name = field;
+    label.appendChild(el);
+
+    const err = document.createElement("small");
+    err.className = "error";
+    label.appendChild(err);
+
+    inputs[field] = { el, err };
+    return label;
+  }
+
+  function fillForm(values) {
+    for (const f of Object.keys(inputs)) {
+      const v = values[f];
+      inputs[f].el.value = String(v);
+      inputs[f].err.textContent = "";
+    }
+    document.getElementById("resultCard").hidden = true;
+  }
+
+  function readForm() {
+    const p = {};
+    let ok = true;
+    for (const f of Object.keys(inputs)) {
+      const { el, err } = inputs[f];
+      err.textContent = "";
+      if (MODEL.categorical_features.includes(f)) {
+        p[f] = el.value;
+        if (!MODEL.allowed[f].includes(p[f])) { err.textContent = "Choose a valid option"; ok = false; }
+      } else if (BINARY.includes(f)) {
+        p[f] = Number(el.value);
+      } else {
+        const v = Number(el.value);
+        const [lo, hi] = MODEL.ranges[f];
+        if (el.value === "" || Number.isNaN(v)) { err.textContent = "Enter a number"; ok = false; }
+        else if (v < lo || v > hi) { err.textContent = `Must be between ${lo} and ${hi}`; ok = false; }
+        p[f] = v;
+      }
+    }
+    return ok ? p : null;
+  }
+
+  function showResult(prob) {
+    const label = prob >= MODEL.threshold ? 1 : 0;
+    const pct = prob * 100;
+    const card = document.getElementById("resultCard");
+    card.className = "card result " + (label ? "risk" : "safe");
+    document.getElementById("resultTitle").textContent =
+      label ? "Heart disease likely" : "Heart disease unlikely";
+    document.getElementById("resultText").innerHTML =
+      `Estimated probability of heart disease: <strong>${pct.toFixed(1)}%</strong> ` +
+      `(decision threshold ${(MODEL.threshold * 100).toFixed(0)}%)`;
+    document.getElementById("resultFill").style.width = pct + "%";
+    document.getElementById("resultNote").textContent =
+      `Model: ${MODEL.model_name} (trained on 70,000 patients, tested on 30,000). ` +
+      "Always consult a doctor for medical decisions.";
+    card.hidden = false;
+    if (card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  GROUPS.forEach((g) => {
+    const section = document.createElement("section");
+    section.className = "card";
+    const h = document.createElement("h2");
+    h.textContent = g.title;
+    const grid = document.createElement("div");
+    grid.className = "grid";
+    g.fields.forEach((f) => grid.appendChild(buildField(f)));
+    section.appendChild(h);
+    section.appendChild(grid);
+    form.appendChild(section);
+  });
+  const submit = document.createElement("button");
+  submit.type = "submit";
+  submit.className = "primary";
+  submit.textContent = "Predict";
+  form.appendChild(submit);
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const p = readForm();
+    if (!p) { document.getElementById("resultCard").hidden = true; return; }
+    showResult(predictProbability(p));
+  });
+  document.getElementById("sampleHigh").addEventListener("click", () => fillForm(SAMPLE_HIGH));
+  document.getElementById("sampleLow").addEventListener("click", () => fillForm(SAMPLE_LOW));
+
+  fillForm(patient);
+</script>
+</body>
+</html>
